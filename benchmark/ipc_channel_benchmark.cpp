@@ -279,7 +279,7 @@ int main(int argc, char **argv)
 
     bool failed = false;
     for (int message_size : {64, 256, 1024, 4096}) {
-        Result generic = run_case<Pulisher, Subscriber>(
+        Result generic = run_case<Publisher, Subscriber>(
             message_size, duration_seconds, "generic");
         Result spsc = run_case<SpscPublisher, SpscSubscriber>(
             message_size, duration_seconds, "spsc");

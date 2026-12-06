@@ -198,9 +198,9 @@ int main(int argc, char **argv)
               << ", pop_lock_max_block=" << max_block_size << '\n';
 
     for (int message_size : {64, 256, 1024, 4096}) {
-        Result generic_copy_result = run_case<Pulisher, Subscriber, false>(
+        Result generic_copy_result = run_case<Publisher, Subscriber, false>(
             message_size, duration_seconds, max_block_size);
-        Result generic_lock_result = run_case<Pulisher, Subscriber, true>(
+        Result generic_lock_result = run_case<Publisher, Subscriber, true>(
             message_size, duration_seconds, max_block_size);
         Result spsc_copy_result = run_case<SpscPublisher, SpscSubscriber, false>(
             message_size, duration_seconds, max_block_size);

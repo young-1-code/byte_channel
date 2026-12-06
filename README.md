@@ -7,7 +7,7 @@ header-only 的 C++17 字节流通道库。基于无锁环形缓冲区提供线�
 ## 特性
 
 - **两种通道模型**
-  - 通用通道（`Pulisher` / `Subscriber`）：单生产者多消费者，最多 32 个订阅者。内置后台线程跟踪最慢订阅者位置、判活（10 秒超时）并自动剔除失联订阅者
+  - 通用通道（`Publisher` / `Subscriber`）：单生产者多消费者，最多 32 个订阅者。内置后台线程跟踪最慢订阅者位置、判活（10 秒超时）并自动剔除失联订阅者
   - SPSC 通道（`SpscPublisher` / `SpscSubscriber`）：单生产者单消费者，无后台线程、不做订阅者扫描，开销更低
 - **两种内存模式**：`MemoryType::Thread`（进程内内存）与 `MemoryType::Shared`（普通文件 + `mmap(MAP_SHARED)` 跨进程共享内存，按 topic 定位）。共享通道使用同一文件的双映射：ring data 从 offset 0 开始，metadata 位于文件尾部；进程间只传递文件 offset/长度，不传递裸指针
 - **无锁实现**：使用 GCC/Clang `__atomic` 内建函数直接操作共享内存中的定宽整数，编译期 `static_assert` 保证无锁
@@ -17,7 +17,7 @@ header-only 的 C++17 字节流通道库。基于无锁环形缓冲区提供线�
 ## 目录结构
 
 ```
-├── channel.hpp            通用通道：Pulisher / Subscriber，共享内存头部布局 IPCHeadInfo
+├── channel.hpp            通用通道：Publisher / Subscriber，共享内存头部布局 IPCHeadInfo
 ├── spsc_channel.hpp       SPSC 通道：SpscPublisher / SpscSubscriber
 ├── mem_region.hpp         MemoryRegion：进程内堆内存 / 共享内存的统一管理与生命周期
 ├── channel_comm.h         channel_atomic 跨进程原子封装、get_ns_monotonic 时间戳
@@ -40,7 +40,7 @@ CMake 会生成所有 example 和 benchmark 目标，包括 `channel_benchmark`�
 ```cpp
 #include "channel.hpp"
 
-Pulisher publisher;
+Publisher publisher;
 publisher.create(1 << 16, "md_feed", MemoryType::Thread);  // 容量必须是 2 的幂
 
 Subscriber subscriber;
@@ -94,7 +94,7 @@ while (running) {
 
 ## 接口一览
 
-生产者（`Pulisher` / `SpscPublisher`）：
+生产者（`Publisher` / `SpscPublisher`）：
 
 | 接口 | 说明 |
 | --- | --- |

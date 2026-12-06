@@ -6,7 +6,7 @@
 
 int main()
 {
-    Pulisher publisher;
+    Publisher publisher;
     const std::string topic = "channel_example";
     if (publisher.create(4096, topic, MemoryType::Thread) != 0) return 1;
 

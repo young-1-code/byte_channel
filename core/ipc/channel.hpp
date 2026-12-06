@@ -48,7 +48,7 @@ struct alignas(CACHE_LINE_SIZE) IPCHeadInfo {
   SubcribeItem sub_item[MAX_SUBCRIBE_NUM];
 };
 
-class Pulisher {
+class Publisher {
 private:
   alignas(
       CACHE_LINE_SIZE) std::atomic<uint64_t> min_sub_pos; //最慢订阅者消费的位置
@@ -64,11 +64,11 @@ private:
   bool m_created = false;
 
 public:
-  Pulisher()
+  Publisher()
       : m_buffer_size(0), m_mask(0), p_all_buffer(nullptr), p_buffer(nullptr),
         p_head(nullptr), m_wpos(0), m_rpos(0) {}
 
-  ~Pulisher() {
+  ~Publisher() {
     m_stop.store(true, std::memory_order_release);
     if (_th.joinable())
       _th.join();
