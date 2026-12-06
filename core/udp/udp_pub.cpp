@@ -67,25 +67,26 @@ struct UdpPublisher::Impl {
       stream_id = 1;
     if (input.create(static_cast<int>(kRetentionBytes), "udp_pub_input",
                      MemoryType::Thread) != channel_status::kOk ||
-        reader.subscribe(input.shared_memory()) != channel_status::kOk)
+        reader.subscribe(input.shared_memory()) != channel_status::kOk) {
+      Close();
       return channel_status::kSystemError;
+    }
     if (!btch::udp::system::parse_ipv4(config.data_address, data_destination,
-                                       config.data_port))
+                                       config.data_port)) {
+      Close();
       return channel_status::kInvalidArgument;
+    }
     btch::udp::system::UdpSocketConfig data_cfg;
     data_cfg.port = 0;
     btch::udp::system::UdpSocketConfig ctl_cfg;
     ctl_cfg.port = config.control_port;
     ctl_cfg.bind_address = config.control_address;
     if (data_socket.open(data_cfg) != 0 || control_socket.open(ctl_cfg) != 0) {
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kSystemError;
     }
     if (events.open() != 0 || events.add(control_socket.fd(), EPOLLIN) != 0) {
-      events.close();
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kSystemError;
     }
     btch::udp::system::set_broadcast(data_socket.fd(),
@@ -95,9 +96,7 @@ struct UdpPublisher::Impl {
         btch::udp::system::set_multicast_interface(
             data_socket.fd(), config.interface_address) != 0)
     {
-      events.close();
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kInvalidArgument;
     }
     stop.store(false);
@@ -389,8 +388,16 @@ struct UdpPublisher::Impl {
     data_socket.close();
     control_socket.close();
     events.close();
+    // 先释放订阅端对 output 的视图，再释放 output 本身。
+    reader.close();
+    input.close();
     subscribers.clear();
     retention.clear();
+    retained_bytes.store(0, std::memory_order_release);
+    offset = 0;
+    sequence = 0;
+    stream_id = 1;
+    epoch = 1;
     created = false;
   }
 };

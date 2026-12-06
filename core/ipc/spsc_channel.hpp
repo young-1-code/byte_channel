@@ -126,6 +126,20 @@ public:
   size_t shared_memory_size() const {
     return sizeof(IPCHeadInfo) + static_cast<size_t>(m_buffer_size);
   }
+
+  // 释放当前通道，允许同一个对象再次 create()。
+  int close() {
+    m_memory = MemoryRegion{};
+    p_all_buffer = nullptr;
+    p_buffer = nullptr;
+    p_head = nullptr;
+    m_buffer_size = 0;
+    m_mask = 0;
+    m_wpos = 0;
+    m_rpos = 0;
+    m_created = false;
+    return channel_status::kOk;
+  }
 };
 
 class SpscSubscriber {

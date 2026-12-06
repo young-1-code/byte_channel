@@ -92,6 +92,15 @@ public:
     channel_atomic::store(&head_->sub_item[0].sub_pos, offset);
     return channel_status::kOk;
   }
+
+  int close() {
+    int result = SpscPublisher::close();
+    all_ = nullptr;
+    buffer_ = nullptr;
+    head_ = nullptr;
+    reserve_end_ = 0;
+    return result;
+  }
 };
 
 class UdpSpscSubscriber : public SpscSubscriber {
@@ -211,5 +220,16 @@ public:
       return channel_status::kInvalidArgument;
     channel_atomic::store(&subscriber.sub_pos, offset);
     return channel_status::kOk;
+  }
+
+  int close() {
+    int result = SpscSubscriber::unsubscribe();
+    all_ = nullptr;
+    buffer_ = nullptr;
+    read_pos_ = 0;
+    buffer_size_ = 0;
+    locked_size_ = 0;
+    lock_buffer_.clear();
+    return result;
   }
 };

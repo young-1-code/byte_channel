@@ -58,35 +58,34 @@ struct UdpSubscriber::Impl {
     config = value;
     if (output.create(8 * 1024 * 1024, "udp_sub_output", MemoryType::Thread) !=
             channel_status::kOk ||
-        application.subscribe(output.shared_memory()) != channel_status::kOk)
+        application.subscribe(output.shared_memory()) != channel_status::kOk) {
+      Close();
       return channel_status::kSystemError;
+    }
     if (!btch::udp::system::parse_ipv4(config.pub_address, publisher,
-                                       config.control_port))
+                                       config.control_port)) {
+      Close();
       return channel_status::kInvalidArgument;
+    }
     btch::udp::system::UdpSocketConfig data_cfg;
     data_cfg.port = config.data_port;
     btch::udp::system::UdpSocketConfig control_cfg;
     control_cfg.port = 0;
     if (data_socket.open(data_cfg) != 0 ||
         control_socket.open(control_cfg) != 0) {
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kSystemError;
     }
     if (events.open() != 0 || events.add(data_socket.fd(), EPOLLIN) != 0 ||
         events.add(control_socket.fd(), EPOLLIN) != 0) {
-      events.close();
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kSystemError;
     }
     if (config.data_mode == UdpDataMode::kMulticast &&
         btch::udp::system::join_multicast(data_socket.fd(), config.data_address,
                                           config.interface_address) != 0)
     {
-      events.close();
-      data_socket.close();
-      control_socket.close();
+      Close();
       return channel_status::kSystemError;
     }
     stop.store(false);
@@ -458,7 +457,27 @@ struct UdpSubscriber::Impl {
     data_socket.close();
     control_socket.close();
     events.close();
-    established = false;
+    {
+      std::lock_guard<std::mutex> lock(application_mutex);
+      // 先释放应用侧对 output 的视图，再释放 output 本身。
+      application.close();
+      output.close();
+      commit_offset = 0;
+      epoch = 0;
+      stream_id = 0;
+      last_update = 0;
+      ranges.clear();
+      pending_data.clear();
+      pending_bytes = 0;
+      requested_resume = 0;
+      has_resume = false;
+      established = false;
+      nak_retries = 0;
+      nak_scheduled = false;
+      next_setup = {};
+      next_nak = {};
+      next_heartbeat = {};
+    }
   }
 };
 
