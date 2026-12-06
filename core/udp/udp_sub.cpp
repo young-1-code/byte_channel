@@ -37,6 +37,7 @@ struct UdpSubscriber::Impl {
   std::map<uint64_t, uint64_t> ranges;
   uint64_t requested_resume = 0;
   bool established = false;
+  bool has_resume = false;
   std::chrono::steady_clock::time_point next_setup{};
   std::mt19937 random{std::random_device{}()};
   bool nak_scheduled = false;
@@ -234,7 +235,8 @@ struct UdpSubscriber::Impl {
       if (!established || h.stream_id != stream_id || h.stream_epoch != epoch)
         return;
       established = false;
-      requested_resume = commit_offset;
+      requested_resume = application.consumed_position();
+      has_resume = true;
       ranges.clear();
       pending_data.clear();
       pending_bytes = 0;
@@ -252,13 +254,15 @@ struct UdpSubscriber::Impl {
         establish.sub_id != config.sub_id)
       return;
     std::lock_guard<std::mutex> application_lock(application_mutex);
-    if (output.initialize_position(establish.start_offset) !=
-            channel_status::kOk ||
-        application.reset_consumer_position(establish.start_offset) !=
-            channel_status::kOk)
+    // SETUP 到 ESTABLISH 之间应用可能又消费了一段数据。按当前已消费位置
+    // 重置，避免把这段数据重新投递成重复消息。
+    const uint64_t resume =
+        std::max(establish.start_offset, application.consumed_position());
+    if (output.initialize_position(resume) != channel_status::kOk ||
+        application.reset_consumer_position(resume) != channel_status::kOk)
       return;
-    commit_offset = establish.start_offset;
-    requested_resume = establish.start_offset;
+    commit_offset = resume;
+    requested_resume = resume;
     epoch = h.stream_epoch;
     stream_id = h.stream_id;
     ranges.clear();
@@ -313,9 +317,9 @@ struct UdpSubscriber::Impl {
     setup.sub_id = config.sub_id;
     setup.data_ipv4 = 0;
     setup.data_port = data_socket.local_port();
-    const bool resume = config.has_resume_offset || requested_resume != 0;
+    const bool resume = has_resume || config.has_resume_offset;
     setup.resume_offset =
-        requested_resume != 0 ? requested_resume : config.resume_offset;
+        has_resume ? requested_resume : config.resume_offset;
     std::vector<uint8_t> body(resume ? 20 : 12),
         packet(btch::udp::kHeaderLength + body.size());
     btch::udp::encode_setup(setup, resume, body.data(), body.size());
@@ -423,7 +427,8 @@ struct UdpSubscriber::Impl {
     btch::udp::encode_header(h, packet.data(), packet.size());
     control_socket.send_to(publisher, packet.data(), packet.size());
     established = false;
-    requested_resume = commit_offset;
+    requested_resume = application.consumed_position();
+    has_resume = true;
     nak_retries = 0;
     nak_scheduled = false;
     next_setup = std::chrono::steady_clock::now();

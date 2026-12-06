@@ -161,13 +161,22 @@ struct UdpPublisher::Impl {
         Nak(h, body, peer);
       else if (h.command == btch::udp::Command::kHeartbeat)
         Heartbeat(h, peer);
-      else if (h.command == btch::udp::Command::kExit ||
-               h.command == btch::udp::Command::kRst) {
+      else if (h.command == btch::udp::Command::kExit) {
         auto it = subscribers.find(h.sub_id);
         if (h.stream_epoch == epoch && it != subscribers.end() &&
             it->second.control_peer.sin_addr.s_addr == peer.sin_addr.s_addr &&
             it->second.control_peer.sin_port == peer.sin_port)
           it->second.active = false;
+      } else if (h.command == btch::udp::Command::kRst) {
+        auto it = subscribers.find(h.sub_id);
+        if (h.stream_epoch == epoch && it != subscribers.end() &&
+            it->second.control_peer.sin_addr.s_addr == peer.sin_addr.s_addr &&
+            it->second.control_peer.sin_port == peer.sin_port) {
+          // Sub 请求重置时保留订阅和 retention，等待它用同一个 sub_id
+          // 重新 SETUP。直接置 inactive 会让 Reclaim() 立刻丢掉它还要
+          // 恢复的数据，导致后续 SETUP 的 resume 永远落在 retention 之外。
+          it->second.last_update = std::chrono::steady_clock::now();
+        }
       }
     }
   }
