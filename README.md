@@ -1,5 +1,7 @@
 # byte_channel
 
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 header-only 的 C++17 字节流通道库。基于无锁环形缓冲区提供线程间 / 进程间的高性能单向数据传递，适用于行情、订单等对延迟敏感的字节流分发场景。
 
 ## 特性
@@ -174,3 +176,10 @@ sudo perf stat -e task-clock,context-switches,cpu-migrations,page-faults,minor-f
 - C++17，GCC / Clang（`__atomic` 内建函数）
 - Linux（POSIX `mmap`、`/dev/shm`、`clock_gettime`）
 - 无第三方依赖，全部实现位于头文件，拷贝 4 个头文件即可集成
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 开源协议，Copyright 2026 Young。
+
+你可以自由使用、修改、分发和商用，但需要保留版权声明和许可证文本；分发时如包含 [`NOTICE`](NOTICE) 文件，需一并保留。该协议同时包含明确的专利授权条款，软件按“原样”提供，不附带任何明示或暗示的担保。
+
