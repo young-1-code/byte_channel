@@ -139,6 +139,8 @@ public:
       int buffer_size = p_head->buffer_size;
       int mask = buffer_size - 1;
       uint64_t wpos = 0;
+      uint64_t last_wpos = 0;
+      uint64_t last_min_pos = 0;
       while (!m_stop.load(std::memory_order_acquire)) {
         uint64_t min_pos = 0;
         bool has_active_subscriber = false;
@@ -181,12 +183,19 @@ public:
         }
         this->min_sub_pos.store(min_pos, std::memory_order_release);
 
-        // 读写频率不高时候可以休眠下，降低CPU负载
+        // 读写频率不高时候休眠，降低 CPU 负载；有数据推进时保持自旋，
+        // 以便尽快更新最慢订阅者位置。
         wpos = channel_atomic::load(&p_head->pub_pos);
-        if (has_active_subscriber && (wpos - min_pos) * 3 >
-                                      static_cast<uint64_t>(mask)) {
+        const bool progressed = wpos != last_wpos || min_pos != last_min_pos;
+        if (!has_active_subscriber) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        } else if (!progressed) {
+          std::this_thread::sleep_for(std::chrono::microseconds(50));
+        } else if ((wpos - min_pos) * 3 > static_cast<uint64_t>(mask)) {
           std::this_thread::sleep_for(std::chrono::nanoseconds(1));
         }
+        last_wpos = wpos;
+        last_min_pos = min_pos;
       }
     });
     return channel_status::kOk;
