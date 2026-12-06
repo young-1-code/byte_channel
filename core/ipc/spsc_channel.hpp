@@ -20,8 +20,8 @@ private:
   uint64_t m_rpos = 0;
   bool m_created = false;
 
-  SubcribeItem *subscriber_item() const {
-    // SPSC 固定使用第一个订阅槽位，不需要遍历 MAX_SUBCRIBE_NUM。
+  SubscribeItem *subscriber_item() const {
+    // SPSC 固定使用第一个订阅槽位，不需要遍历 MAX_SUBSCRIBE_NUM。
     return p_head == nullptr ? nullptr : &p_head->sub_item[0];
   }
 
@@ -92,7 +92,7 @@ public:
       return channel_status::kInvalidArgument;
     }
 
-    SubcribeItem *item = subscriber_item();
+    SubscribeItem *item = subscriber_item();
     if (item == nullptr)
       return channel_status::kNoSubscriber;
 
@@ -136,7 +136,7 @@ private:
   uint8_t *p_all_buffer = nullptr;
   uint8_t *p_buffer = nullptr;
   IPCHeadInfo *p_head = nullptr;
-  SubcribeItem *item = nullptr;
+  SubscribeItem *item = nullptr;
   MemoryRegion m_memory;
   uint64_t m_wpos = 0;
   uint64_t m_rpos = 0;
@@ -171,7 +171,7 @@ private:
     }
 
     // SPSC 不计算 is_active，调用方负责保证只有一个消费者连接。
-    SubcribeItem *candidate = &p_head->sub_item[0];
+    SubscribeItem *candidate = &p_head->sub_item[0];
     p_buffer = static_cast<uint8_t *>(view.data);
     m_buffer_size = static_cast<int>(p_head->buffer_size);
     m_mask = m_buffer_size - 1;

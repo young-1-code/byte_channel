@@ -101,7 +101,7 @@ while (running) {
 | `create(buffer_size, topic, type)` | 创建通道，`buffer_size` 必须为 2 的幂 |
 | `try_push(data, len)` | 非阻塞写入 |
 | `shared_memory()` | 返回 `SharedMemoryView`，包含 metadata/data 两个映射 |
-| `get_avialbe_publish_len()`（仅通用通道） | 当前可写字节数 |
+| `get_available_publish_len()`（仅通用通道） | 当前可写字节数 |
 
 消费者（`Subscriber` / `SpscSubscriber`）：
 

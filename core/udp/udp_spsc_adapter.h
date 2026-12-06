@@ -54,7 +54,7 @@ public:
         length > static_cast<int>(head_->buffer_size)) {
       return channel_status::kInvalidArgument;
     }
-    SubcribeItem &subscriber = head_->sub_item[0];
+    SubscribeItem &subscriber = head_->sub_item[0];
     const uint64_t released = channel_atomic::load(&subscriber.sub_pos);
     const uint64_t write_length = static_cast<uint64_t>(length);
     if (offset > UINT64_MAX - write_length ||
@@ -204,7 +204,7 @@ public:
     if (all_ == nullptr)
       return channel_status::kNotInitialized;
     IPCHeadInfo *head = reinterpret_cast<IPCHeadInfo *>(all_);
-    SubcribeItem &subscriber = head->sub_item[0];
+    SubscribeItem &subscriber = head->sub_item[0];
     const uint64_t old = channel_atomic::load(&subscriber.sub_pos);
     const uint64_t published = channel_atomic::load(&head->pub_pos);
     if (offset < old || offset > published)

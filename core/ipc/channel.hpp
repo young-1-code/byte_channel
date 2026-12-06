@@ -15,14 +15,14 @@
 
 #define MAGIC_HEAD_NUM 0xFEEFF55FE55F
 #define CACHE_LINE_SIZE 64
-#define MAX_SUBCRIBE_NUM 32
+#define MAX_SUBSCRIBE_NUM 32
 #define TIME_OUT (10ULL * 1000 * 1000 * 1000) // 10S
 #define IPC_HEAD_VERSION 1U
 
 #define likely()
 #define unlikely()
 
-struct SubcribeItem {
+struct SubscribeItem {
   uint64_t sub_pos;
   uint64_t curr_ts;  // 计算是否 active，超过 10 秒判断消费者关闭
   uint8_t is_active; // 0=free, 1=registering, 2=active
@@ -45,7 +45,7 @@ struct alignas(CACHE_LINE_SIZE) IPCHeadInfo {
   char topic_name[48];                              //订阅topic名字
   alignas(CACHE_LINE_SIZE) uint64_t active_sub_num; //活跃的订阅者数量
   alignas(CACHE_LINE_SIZE) uint64_t pub_pos; //最慢订阅者消费的位置
-  SubcribeItem sub_item[MAX_SUBCRIBE_NUM];
+  SubscribeItem sub_item[MAX_SUBSCRIBE_NUM];
 };
 
 class Publisher {
@@ -144,7 +144,7 @@ public:
         bool has_active_subscriber = false;
         uint64_t rpos = 0;
 
-        for (int i = 0; i < MAX_SUBCRIBE_NUM; ++i) {
+        for (int i = 0; i < MAX_SUBSCRIBE_NUM; ++i) {
           auto &item = p_head->sub_item[i];
 
           if (channel_atomic::load(&item.is_active) != 2)
@@ -245,7 +245,7 @@ public:
     return channel_status::kOk;
   }
 
-  int get_avialbe_publish_len() const {
+  int get_available_publish_len() const {
     // 该接口返回可写字节数而不是状态码；未初始化时按无可用空间处理，
     // 同时避免解引用空的共享内存头部。
     if (!m_created || p_head == nullptr) {
@@ -272,7 +272,7 @@ private:
   uint8_t *p_all_buffer;
   uint8_t *p_buffer;
   IPCHeadInfo *p_head;
-  SubcribeItem *item;
+  SubscribeItem *item;
   uint64_t m_wpos, m_rpos;
   MemoryRegion m_memory;
   std::unique_ptr<char[]> m_single_max_buffer;
